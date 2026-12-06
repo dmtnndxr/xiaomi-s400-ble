@@ -19,3 +19,11 @@ def append_csv(path, columns, rows, key):
                 w.writeheader()
             w.writerows(new)
     return new
+
+
+def max_value(path, column):
+    path = Path(path)
+    if not path.exists():
+        return 0
+    with path.open() as f:
+        return max((int(r[column]) for r in csv.DictReader(f) if r.get(column)), default=0)

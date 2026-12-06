@@ -17,10 +17,10 @@ from pathlib import Path
 
 import requests
 
-from .store import append_csv
+from .store import append_csv, max_value
 
 CONF = Path.home() / ".config" / "xiaomi-s400"
-SESSION, SCALE, CLOUD_STATE = CONF / "session.json", CONF / "scale.json", CONF / "cloud_state.json"
+SESSION, SCALE = CONF / "session.json", CONF / "scale.json"
 HISTORY_PATH = "/eco/common/scale/getUserDataByPage"
 
 
@@ -163,7 +163,7 @@ def history_main():
     ap.add_argument("--out", default="data/cloud.csv")
     a = ap.parse_args()
     c, model = Cloud(), load(SCALE).get("model", "yunmai.scales.ms104")
-    since = load(CLOUD_STATE).get("last_ms", 0)
+    since = max_value(a.out, "unix_time") * 1000  # incremental: newer than what the CSV has
     rows, begin = [], int(time.time() * 1000)
     while True:  # pages of 20, newest first
         page = c.api(HISTORY_PATH, {"endTime": 1, "beginTime": begin, "model": model, "uid": str(c.user_id),
@@ -181,6 +181,4 @@ def history_main():
         row.update({col: body.get(k, "") for k, col in CLOUD_FIELDS.items()})
         out.append(row)
     new = append_csv(a.out, ["time", "unix_time", "user_type", *CLOUD_FIELDS.values()], out, key=("unix_time",))
-    if rows:
-        save(CLOUD_STATE, {"last_ms": max(r["createTime"] for r in rows)})
     print(f"new: {len(new)} -> {a.out}")
